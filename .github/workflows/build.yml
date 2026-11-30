@@ -1,0 +1,25 @@
+name: Compiler BigBrother
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile universal screen saver
+        run: |
+          mkdir -p BigBrother.saver/Contents/MacOS
+          cp Info.plist BigBrother.saver/Contents/Info.plist
+          xcrun clang -fobjc-arc -bundle -arch arm64 -arch x86_64 -mmacosx-version-min=13.0 -framework ScreenSaver -framework Cocoa -framework QuartzCore BigBrother.m -o BigBrother.saver/Contents/MacOS/BigBrother
+          codesign --force --sign - BigBrother.saver
+          codesign --verify --strict --verbose=2 BigBrother.saver
+          lipo -info BigBrother.saver/Contents/MacOS/BigBrother
+          ditto -c -k --keepParent BigBrother.saver BigBrother.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BigBrother-macOS
+          path: BigBrother.zip
